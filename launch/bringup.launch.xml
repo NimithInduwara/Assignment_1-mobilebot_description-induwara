@@ -1,0 +1,15 @@
+<launch>
+  <let name="pkg" value="$(find-pkg-share mobilebot_description)"/>
+  <executable cmd="ign gazebo -r empty.sdf" output="screen"/>
+  <node pkg="robot_state_publisher" exec="robot_state_publisher">
+    <param name="robot_description" value="$(command 'xacro $(var pkg)/urdf/mobilebot.urdf.xacro')"/>
+    <param name="use_sim_time" value="true"/>
+  </node>
+  <node pkg="ros_gz_sim" exec="create" args="-world empty -topic /robot_description -name mobilebot -z 0.06"/>
+  <node pkg="ros_gz_bridge" exec="parameter_bridge">
+    <param name="config_file" value="$(var pkg)/config/ros_gz_bridge.yaml"/>
+  </node>
+  <node pkg="rviz2" exec="rviz2" args="-d $(var pkg)/config/rviz_config.rviz">
+    <param name="use_sim_time" value="true"/>
+  </node>
+</launch>

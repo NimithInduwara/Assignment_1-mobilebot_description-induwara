@@ -1,0 +1,79 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="mobilebot">
+  <xacro:include filename="$(find mobilebot_description)/urdf/mobilebot_properties.xacro"/>
+  <xacro:include filename="$(find mobilebot_description)/urdf/wheel_macro.xacro"/>
+
+  <!-- Chassis. base_link's origin is midway between the wheels -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0.1 0 ${chassis_height/2}"/>
+      <geometry><box size="${chassis_length} ${chassis_width} ${chassis_height}"/></geometry>
+      <material name="blue"><color rgba="0 0 0.8 1"/></material>
+    </visual>
+    <collision>
+      <origin xyz="0.1 0 ${chassis_height/2}"/>
+      <geometry><box size="${chassis_length} ${chassis_width} ${chassis_height}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="0.1 0 ${chassis_height/2}"/>
+      <mass value="${chassis_mass}"/>
+      <inertia
+        ixx="${chassis_mass*(chassis_width**2 + chassis_height**2)/12}" ixy="0" ixz="0"
+        iyy="${chassis_mass*(chassis_length**2 + chassis_height**2)/12}" iyz="0"
+        izz="${chassis_mass*(chassis_length**2 + chassis_width**2)/12}"/>
+    </inertial>
+  </link>
+
+  <xacro:wheel prefix="left" side="1"/>
+  <xacro:wheel prefix="right" side="-1"/>
+
+  <!-- Front support ball -->
+  <link name="caster_link">
+    <visual>
+      <geometry><sphere radius="${caster_radius}"/></geometry>
+    </visual>
+    <collision>
+      <geometry><sphere radius="${caster_radius}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="${caster_mass}"/>
+      <inertia ixx="${0.4*caster_mass*caster_radius**2}" ixy="0" ixz="0"
+               iyy="${0.4*caster_mass*caster_radius**2}" iyz="0"
+               izz="${0.4*caster_mass*caster_radius**2}"/>
+    </inertial>
+  </link>
+  <joint name="base_to_caster" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_link"/>
+    <origin xyz="0.22 0 ${caster_radius - wheel_radius}"/>
+  </joint>
+  <!-- No friction, so the ball slides freely -->
+  <gazebo reference="caster_link">
+    <mu1>0.0</mu1>
+    <mu2>0.0</mu2>
+  </gazebo>
+  <gazebo>
+<!-- Motors - turns velocity commands into wheel motion -->
+  <plugin filename="ignition-gazebo-diff-drive-system" name="ignition::gazebo::systems::DiffDrive">
+    <left_joint>base_to_left_wheel</left_joint>
+    <right_joint>base_to_right_wheel</right_joint>
+    <wheel_separation>${wheel_separation}</wheel_separation>
+    <wheel_radius>${wheel_radius}</wheel_radius>
+    <topic>cmd_vel</topic>
+    <odom_topic>wheel_odom</odom_topic>
+    <tf_topic>tf</tf_topic>
+    <frame_id>odom</frame_id>
+    <child_frame_id>base_link</child_frame_id>
+  </plugin>
+<!-- Odometry - reports where the robot is relative to its start -->
+  <plugin filename="ignition-gazebo-odometry-publisher-system" name="ignition::gazebo::systems::OdometryPublisher">
+    <odom_frame>odom</odom_frame>
+    <robot_base_frame>base_link</robot_base_frame>
+    <odom_topic>odom</odom_topic>
+  </plugin>
+  <!-- Wheel angles, so RViz can turn the wheels -->
+  <plugin filename="ignition-gazebo-joint-state-publisher-system" name="ignition::gazebo::systems::JointStatePublisher">
+    <topic>joint_states</topic>
+  </plugin>
+</gazebo>
+</robot>
